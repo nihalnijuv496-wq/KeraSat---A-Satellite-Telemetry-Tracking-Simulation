@@ -1,0 +1,47 @@
+{
+  "mission": { "name": "KeraSat-1", "spacecraftId": 421 },
+  "subsystems": [
+    {
+      "name": "eps",
+      "apid": 100,
+      "parameters": [
+        {
+          "name": "batteryVoltage",
+          "unit": "V",
+          "type": "uint16",
+          "scale": 0.01
+        },
+        {
+          "name": "batteryCurrent",
+          "unit": "A",
+          "type": "int16",
+          "scale": 0.001
+        },
+        {
+          "name": "stateOfCharge",
+          "unit": "%",
+          "type": "uint8",
+          "scale": 1
+        },
+        {
+          "name": "solarPanelCurrent",
+          "unit": "A",
+          "type": "uint16,",
+          "scale": 1
+        },
+        {
+          "name": "batteryTemp",
+          "unit": "C",
+          "type": "int16",
+          "scale": 0.1
+        },
+        {
+          "name": "eclipseFlag",
+          "unit": "none",
+          "type": "uint8",
+          "scale": 1
+        }
+      ]
+    }
+  ]
+}
