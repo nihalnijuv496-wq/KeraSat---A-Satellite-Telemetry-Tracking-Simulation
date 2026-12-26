@@ -26,8 +26,8 @@
         {
           "name": "solarPanelCurrent",
           "unit": "A",
-          "type": "uint16,",
-          "scale": 1
+          "type": "uint16",
+          "scale": 0.001
         },
         {
           "name": "batteryTemp",

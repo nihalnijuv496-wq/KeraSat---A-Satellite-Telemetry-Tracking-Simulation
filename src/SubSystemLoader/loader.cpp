@@ -1,6 +1,8 @@
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <vector>
+#include <string>
+#include <stdexcept>
 #include "loader.hpp"
 
 using json = nlohmann::json;
@@ -40,7 +42,7 @@ std::vector<Subsystem> loadSubsystemsFromJsonFile(const std::string &filePath)
 
     for (const auto &subsystem : root["subsystems"])
     {
-        subsystems.push_back(loadSubsystemFromJson(subsystem));
+        subsystems.push_back(loadSubsystemFromJson(subsystem.dump()));
     }
 
     return subsystems;

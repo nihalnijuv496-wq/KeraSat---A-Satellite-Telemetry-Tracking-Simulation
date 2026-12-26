@@ -1,10 +1,14 @@
-#include "subSytemLoader/loader.hpp"
-#include <nlohmann/json.hpp>
+
 #include <vector>
 #include <cstdint>
+#include <cmath>
+#include <unordered_map>
+#include <string>
 
+#include "SubSystemLoader/loader.hpp"
+#include <nlohmann/json.hpp>
 #include "helper.hpp"
-#include "crcCheck.hpp"
+#include "CRC/crc16.hpp"
 
 using ParameterValues = std::unordered_map<std::string, double>;
 
@@ -56,9 +60,9 @@ std::vector<uint8_t> encodeSubsystemToSpacePacket(
     for (const auto &param : subsystem.parameters)
     {
         double value = parameterValues.at(param.name);
-        uint64_t scaledValue = static_cast<uint64_t>(value / param.scale);
+        int64_t rawValue = std::llround(value / param.scale);
 
-        appendBigEndian(dataField, scaledValue, getByteCount(param.type));
+        appendBigEndian(dataField, static_cast<uint64_t>(rawValue), getByteCount(param.type));
     }
 
     uint16_t packetLength = static_cast<uint16_t>(secondaryHeader.size() + dataField.size() + 2 - 1);

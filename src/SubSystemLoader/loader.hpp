@@ -8,13 +8,13 @@ struct Parameter
     std::string name;
     std::string unit;
     std::string type;
-    double scale;
+    double scale = 1.0;
 };
 
 struct Subsystem
 {
     std::string name;
-    int apid;
+    int apid = 0;
     std::vector<Parameter> parameters;
 };
 
