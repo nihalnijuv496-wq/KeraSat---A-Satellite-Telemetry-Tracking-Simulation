@@ -15,11 +15,5 @@ std::vector<uint8_t> encodePrimaryHeaderToSpacePacket(
 
 std::vector<uint8_t> encodeSubsystemToSpacePacket(
     const Subsystem &subsystem,
-    bool secondaryHeaderFlag,
-    uint8_t sequenceFlags,
-    uint16_t sequenceCount,
-    uint8_t serviceType,
-    uint8_t serviceSubtype,
-    uint32_t timeSeconds,
-    uint16_t timeSubseconds,
+    const PacketMetadata &metadata,
     const std::unordered_map<std::string, double> &parameterValues);

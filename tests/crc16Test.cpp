@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "PacketClasses/Metadata.hpp"
 #include "CRC/crc16.hpp"
 #include "Encoder/encoder.hpp"
 #include "SubSystemLoader/loader.hpp"
@@ -41,15 +42,18 @@ namespace
             {"batteryTemp", 18.4},
             {"eclipseFlag", 0}};
 
+        PacketMetadata metadata = {
+            .hasSecondaryHeader = true,
+            .sequenceFlags = 0b11,
+            .sequenceCount = 1,
+            .serviceType = 3,
+            .serviceSubtype = 25,
+            .timeSeconds = 123456,
+            .timeSubseconds = 0x8000};
+
         return encodeSubsystemToSpacePacket(
             subsystem,      // subsystem
-            true,           // secondary header flag
-            0b11,           // sequence flags
-            1,              // sequence count
-            3,              // service type
-            25,             // service subtype
-            123456,         // time seconds
-            0x8000,         // time subseconds
+            metadata,       // packet metadata
             parameterValues // parameter values
         );
     }

@@ -4,11 +4,12 @@
 #include <cmath>
 #include <unordered_map>
 #include <string>
+#include <nlohmann/json.hpp>
 
 #include "SubSystemLoader/loader.hpp"
-#include <nlohmann/json.hpp>
 #include "helper.hpp"
 #include "CRC/crc16.hpp"
+#include "PacketClasses/Metadata.hpp"
 
 using ParameterValues = std::unordered_map<std::string, double>;
 
@@ -38,22 +39,16 @@ std::vector<uint8_t> encodePrimaryHeaderToSpacePacket(
 
 std::vector<uint8_t> encodeSubsystemToSpacePacket(
     const Subsystem &subsystem,
-    bool secondaryHeaderFlag,
-    uint8_t sequenceFlags,
-    uint16_t sequenceCount,
-    uint8_t serviceType,
-    uint8_t serviceSubtype,
-    uint32_t timeSeconds,
-    uint16_t timeSubseconds,
+    const PacketMetadata &metadata,
     const ParameterValues &parameterValues)
 {
 
     // secondary header - service type (1 byte) + service subtype (1 byte) + time seconds (4 bytes) + time subseconds (2 bytes) = total 8 bytes
     std::vector<uint8_t> secondaryHeader;
-    secondaryHeader.push_back(serviceType);
-    secondaryHeader.push_back(serviceSubtype);
-    appendBigEndian(secondaryHeader, timeSeconds, 4);
-    appendBigEndian(secondaryHeader, timeSubseconds, 2);
+    secondaryHeader.push_back(metadata.serviceType);
+    secondaryHeader.push_back(metadata.serviceSubtype);
+    appendBigEndian(secondaryHeader, metadata.timeSeconds, 4);
+    appendBigEndian(secondaryHeader, metadata.timeSubseconds, 2);
 
     // data field
     std::vector<uint8_t> dataField;
@@ -68,7 +63,7 @@ std::vector<uint8_t> encodeSubsystemToSpacePacket(
     uint16_t packetLength = static_cast<uint16_t>(secondaryHeader.size() + dataField.size() + 2 - 1);
 
     // primary header
-    std::vector<uint8_t> primaryHeader = encodePrimaryHeaderToSpacePacket(secondaryHeaderFlag, subsystem.apid, sequenceFlags, sequenceCount, packetLength);
+    std::vector<uint8_t> primaryHeader = encodePrimaryHeaderToSpacePacket(metadata.hasSecondaryHeader, subsystem.apid, metadata.sequenceFlags, metadata.sequenceCount, packetLength);
 
     // merging all the parts together
     std::vector<uint8_t> packet;
