@@ -51,7 +51,7 @@ namespace
             .timeSeconds = 123456,
             .timeSubseconds = 0x8000};
 
-        return encodeSubsystemToSpacePacket(
+        return encodeDataToSpacePacket(
             subsystem,      // subsystem
             metadata,       // packet metadata
             parameterValues // parameter values

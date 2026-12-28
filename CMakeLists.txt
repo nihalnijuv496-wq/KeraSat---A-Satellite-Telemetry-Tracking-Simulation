@@ -19,9 +19,13 @@ add_library(groundCore
     src/Encoder/encoder.cpp
     src/Encoder/helper.cpp
     src/SubSystemLoader/loader.cpp
+    src/Decoder/decoder.cpp
+    src/Decoder/serviceType.cpp
 )
 target_include_directories(groundCore PUBLIC src)
 target_link_libraries(groundCore PUBLIC nlohmann_json::nlohmann_json)
+target_compile_definitions(groundCore PUBLIC
+    SYSTEM_JSON_PATH="${PROJECT_SOURCE_DIR}/MissionDef/mission.json")
 
 enable_testing()
 add_subdirectory(tests)

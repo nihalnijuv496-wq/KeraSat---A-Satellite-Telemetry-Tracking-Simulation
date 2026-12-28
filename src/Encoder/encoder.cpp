@@ -37,7 +37,7 @@ std::vector<uint8_t> encodePrimaryHeaderToSpacePacket(
     return header;
 }
 
-std::vector<uint8_t> encodeSubsystemToSpacePacket(
+std::vector<uint8_t> encodeDataToSpacePacket(
     const Subsystem &subsystem,
     const PacketMetadata &metadata,
     const ParameterValues &parameterValues)

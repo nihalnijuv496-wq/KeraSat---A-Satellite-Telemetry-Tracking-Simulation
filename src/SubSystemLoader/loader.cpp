@@ -6,6 +6,7 @@
 #include "loader.hpp"
 
 using json = nlohmann::json;
+using ParameterValues = std::unordered_map<std::string, double>;
 
 struct Subsystem loadSubsystemFromJson(const std::string &jsonString)
 {
@@ -46,4 +47,58 @@ std::vector<Subsystem> loadSubsystemsFromJsonFile(const std::string &filePath)
     }
 
     return subsystems;
+}
+
+const ParameterValues *getParametersByApid(uint16_t apid)
+{
+    static const auto apidCache = [&]()
+    {
+        auto filePath = SYSTEM_JSON_PATH;
+        std::ifstream file(filePath);
+        if (!file.is_open())
+        {
+            throw std::runtime_error("Could not open JSON file: " + filePath);
+        }
+
+        json data = json::parse(file);
+        std::unordered_map<uint16_t, ParameterValues> cache;
+
+        for (const auto &sub : data.at("subsystems"))
+        {
+            uint16_t subApid = sub.at("apid").get<uint16_t>();
+            ParameterValues params;
+
+            for (const auto &p : sub.at("parameters"))
+            {
+                std::string paramName = p.at("name").get<std::string>();
+
+                double val = p.contains("value") ? p.at("value").get<double>() : 0.0;
+                params.emplace(std::move(paramName), val);
+            }
+
+            cache.emplace(subApid, std::move(params));
+        }
+
+        return cache;
+    }(); // called immediatelly
+
+    auto it = apidCache.find(apid);
+    if (it == apidCache.end())
+    {
+        return NULL;
+    }
+
+    return &it->second;
+}
+
+const Subsystem *getSubsystemByApid(uint16_t apid)
+{
+    static const std::vector<Subsystem> subsystems = loadSubsystemsFromJsonFile(SYSTEM_JSON_PATH);
+
+    for (const Subsystem &subsystem : subsystems)
+    {
+        if (subsystem.apid == apid)
+            return &subsystem;
+    }
+    return nullptr;
 }

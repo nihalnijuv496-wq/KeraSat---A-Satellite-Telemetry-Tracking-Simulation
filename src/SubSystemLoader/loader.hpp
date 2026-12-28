@@ -1,7 +1,11 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
+
+using ParameterValues = std::unordered_map<std::string, double>;
 
 struct Parameter
 {
@@ -21,3 +25,7 @@ struct Subsystem
 struct Subsystem loadSubsystemFromJson(const std::string &jsonString);
 
 std::vector<Subsystem> loadSubsystemsFromJsonFile(const std::string &filePath);
+
+const ParameterValues *getParametersByApid(uint16_t apid);
+
+const Subsystem *getSubsystemByApid(uint16_t apid);
