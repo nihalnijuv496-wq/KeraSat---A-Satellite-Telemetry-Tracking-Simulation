@@ -36,5 +36,6 @@ enum class HeaderStatus
     wrongPacketType,
     missingSecondaryHeader,
     segmentedPacket,
-    lengthMismatch
+    lengthMismatch,
+    idlePacket
 };
