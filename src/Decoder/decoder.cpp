@@ -67,6 +67,8 @@ namespace
 
         if (static_cast<size_t>(header.packetDataLength) + 7 != totalSize)
             return HeaderStatus::lengthMismatch;
+        if (header.apid == 2047)
+            return HeaderStatus::idlePacket;
 
         return HeaderStatus::ok;
     }
@@ -96,6 +98,11 @@ int decodeSpacePacketToData(
 
     if (status != HeaderStatus::ok)
         return -3; // bad primary header
+
+    if (status == HeaderStatus::idlePacket)
+    {
+        // TODO: counter here when that is implemented
+    }
 
     const Subsystem *subsystem = getSubsystemByApid(header.apid);
 

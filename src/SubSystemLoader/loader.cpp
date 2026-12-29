@@ -16,6 +16,9 @@ struct Subsystem loadSubsystemFromJson(const std::string &jsonString)
     subsystem.name = j["name"].get<std::string>();
     subsystem.apid = j["apid"].get<int>();
 
+    if (subsystem.apid <= 0 || subsystem.apid >= 2048)
+        throw std::runtime_error("Bad apid for " + subsystem.name + "(" + std::to_string(subsystem.apid) + ")");
+
     for (const auto &param : j["parameters"])
     {
         Parameter parameter;
