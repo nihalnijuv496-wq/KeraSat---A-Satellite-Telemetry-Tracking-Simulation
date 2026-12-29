@@ -13,6 +13,14 @@
 
 using ParameterValues = std::unordered_map<std::string, double>;
 
+namespace
+{
+    bool checkPacketLength(size_t packetLen)
+    {
+        return packetLen <= 65535; // 65535 instead of 65536 as there is a -1 offset
+    }
+}
+
 std::vector<uint8_t> encodePrimaryHeaderToSpacePacket(
     PacketType packetType,
     uint16_t apid,
@@ -61,7 +69,14 @@ std::vector<uint8_t> encodeDataToSpacePacket(
         appendBigEndian(dataField, static_cast<uint64_t>(rawValue), getByteCount(param.type));
     }
 
-    uint16_t packetLength = static_cast<uint16_t>(secondaryHeader.size() + dataField.size() + 2 - 1);
+    size_t dataFieldLengthMinusOne = (secondaryHeader.size() + dataField.size() + 1); // +1 = +2 - 1
+
+    if (!checkPacketLength(dataFieldLengthMinusOne))
+    {
+        throw std::length_error("Invalid length field " + std::to_string(dataFieldLengthMinusOne) + ", max is 65535 after -1 offset");
+    }
+
+    uint16_t packetLength = static_cast<uint16_t>(dataFieldLengthMinusOne);
 
     // primary header
     std::vector<uint8_t> primaryHeader = encodePrimaryHeaderToSpacePacket(packetType, subsystem.apid, metadata.sequenceFlags, metadata.sequenceCount, packetLength);
