@@ -19,20 +19,23 @@ using ParameterValues = std::unordered_map<std::string, double>;
 
 namespace
 {
-    int checkPrimaryHeader(const uint8_t *packet, size_t totalSize, size_t headerByte = 6)
+    int checkPrimaryHeader(const uint8_t *packet, size_t totalSize)
     {
         uint8_t versionId = (packet[0] >> 5) & 0x07;
         if (versionId != 0)
             return -1;
 
+        if ((packet[0] & 0x10) != 0)
+            return -1;
+
         if ((packet[0] & 0x08) == 0)
             return -1;
 
-        if ((packet[2] >> 6) & 0x03 != 0b11)
+        if (((packet[2] >> 6) & 0x03) != 0b11)
             return -1;
 
         uint16_t lengthField = static_cast<uint16_t>(packet[4] << 8) | packet[5];
-        if (lengthField + 7 != totalSize)
+        if (static_cast<size_t>(lengthField) + 7 != totalSize)
             return -1;
 
         uint16_t apid = static_cast<uint16_t>(((packet[0] & 0x07)) << 8) | packet[1];
@@ -42,7 +45,6 @@ namespace
     PacketMetadata decodeHeaderMetadata(const uint8_t *packet)
     {
         PacketMetadata metadata;
-        metadata.hasSecondaryHeader = (packet[0] & 0x08) != 0;
         metadata.sequenceFlags = static_cast<uint8_t>(packet[2] >> 6);
         metadata.sequenceCount = static_cast<uint16_t>(loadNBytes(packet + 2, 2) & 0x3FFF);
 

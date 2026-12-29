@@ -34,6 +34,7 @@ namespace
     std::vector<uint8_t> buildExampleEpsPacket()
     {
         Subsystem subsystem = loadEpsSubsystem();
+        PacketType packetType = PacketType::telemetry;
         ParameterValues parameterValues = {
             {"batteryVoltage", 7.82},
             {"batteryCurrent", -0.412},
@@ -43,7 +44,6 @@ namespace
             {"eclipseFlag", 0}};
 
         PacketMetadata metadata = {
-            .hasSecondaryHeader = true,
             .sequenceFlags = 0b11,
             .sequenceCount = 1,
             .serviceType = 3,
@@ -52,9 +52,10 @@ namespace
             .timeSubseconds = 0x8000};
 
         return encodeDataToSpacePacket(
-            subsystem,      // subsystem
-            metadata,       // packet metadata
-            parameterValues // parameter values
+            subsystem,       // subsystem
+            metadata,        // packet metadata
+            parameterValues, // parameter values
+            packetType       // packet type
         );
     }
 

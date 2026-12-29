@@ -22,6 +22,13 @@ add_library(groundCore
     src/Decoder/decoder.cpp
     src/Decoder/serviceType.cpp
 )
+
+if(MSVC)
+    target_compile_options(groundCore PRIVATE /W4)
+else()
+    target_compile_options(groundCore PRIVATE -Wall -Wextra -pedantic)
+endif()
+
 target_include_directories(groundCore PUBLIC src)
 target_link_libraries(groundCore PUBLIC nlohmann_json::nlohmann_json)
 target_compile_definitions(groundCore PUBLIC

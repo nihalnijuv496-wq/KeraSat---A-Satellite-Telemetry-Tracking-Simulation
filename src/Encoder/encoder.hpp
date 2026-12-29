@@ -8,7 +8,6 @@
 #include "PacketClasses/Metadata.hpp"
 
 std::vector<uint8_t> encodePrimaryHeaderToSpacePacket(
-    bool secondaryHeaderFlag,
     uint16_t apid,
     uint8_t sequenceFlags,
     uint16_t sequenceCount,
@@ -17,4 +16,5 @@ std::vector<uint8_t> encodePrimaryHeaderToSpacePacket(
 std::vector<uint8_t> encodeDataToSpacePacket(
     const Subsystem &subsystem,
     const PacketMetadata &metadata,
-    const std::unordered_map<std::string, double> &parameterValues);
+    const ParameterValues &parameterValues,
+    const PacketType packetType);

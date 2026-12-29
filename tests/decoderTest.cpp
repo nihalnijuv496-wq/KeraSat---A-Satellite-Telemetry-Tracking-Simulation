@@ -21,7 +21,9 @@ namespace
         const ParameterValues values = {
             {"batteryVoltage", 7.82}, {"batteryCurrent", -0.412}, {"stateOfCharge", 76}, {"solarPanelCurrent", 1.130}, {"batteryTemp", -18.4}, {"eclipseFlag", 1}};
 
-        return encodeDataToSpacePacket(*getSubsystemByApid(100), metadata, values);
+        PacketType packetType = PacketType::telemetry;
+
+        return encodeDataToSpacePacket(*getSubsystemByApid(100), metadata, values, packetType);
     }
 }
 

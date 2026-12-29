@@ -14,33 +14,34 @@
 using ParameterValues = std::unordered_map<std::string, double>;
 
 std::vector<uint8_t> encodePrimaryHeaderToSpacePacket(
-    bool secondaryHeaderFlag,
+    PacketType packetType,
     uint16_t apid,
     uint8_t sequenceFlags,
     uint16_t sequenceCount,
-    uint16_t packetLength
-
-)
+    uint16_t packetLength)
 {
+    constexpr uint64_t version = 0;             // packet version number, always 000
+    constexpr uint64_t secondaryHeaderFlag = 1; // this mission always has a secondary header
 
-    std::vector<uint8_t> header;
-    uint64_t byte = 0;                                  // Initialize packet ID to 0
-    byte = (byte << 3) | (secondaryHeaderFlag ? 1 : 0); // secondary header flag - 1 bit
-    byte = (byte << 11) | (apid & 0x7FF);               // APID - 11 bits
+    uint64_t header = 0;
+    header = (header << 3) | version;                           // version, 3 bits
+    header = (header << 1) | static_cast<uint64_t>(packetType); // type, 1 bit
+    header = (header << 1) | secondaryHeaderFlag;               // secondary header flag, 1 bit
+    header = (header << 11) | (apid & 0x7FF);                   // APID, 11 bits
+    header = (header << 2) | (sequenceFlags & 0x03);            // sequence flags, 2 bits
+    header = (header << 14) | (sequenceCount & 0x3FFF);         // sequence count, 14 bits
+    header = (header << 16) | packetLength;                     // packet data length, 16 bits
 
-    byte = (byte << 2) | (sequenceFlags & 0x3);     // sequence flags - 2 bits
-    byte = (byte << 14) | (sequenceCount & 0x3FFF); // sequence count - 14 bits
-
-    byte = (byte << 16) | (packetLength & 0xFFFF); // packet length - 16 bits
-
-    appendBigEndian(header, byte, 6);
-    return header;
+    std::vector<uint8_t> bytes;
+    appendBigEndian(bytes, header, 6);
+    return bytes;
 }
 
 std::vector<uint8_t> encodeDataToSpacePacket(
     const Subsystem &subsystem,
     const PacketMetadata &metadata,
-    const ParameterValues &parameterValues)
+    const ParameterValues &parameterValues,
+    const PacketType packetType)
 {
 
     // secondary header - service type (1 byte) + service subtype (1 byte) + time seconds (4 bytes) + time subseconds (2 bytes) = total 8 bytes
@@ -63,7 +64,7 @@ std::vector<uint8_t> encodeDataToSpacePacket(
     uint16_t packetLength = static_cast<uint16_t>(secondaryHeader.size() + dataField.size() + 2 - 1);
 
     // primary header
-    std::vector<uint8_t> primaryHeader = encodePrimaryHeaderToSpacePacket(metadata.hasSecondaryHeader, subsystem.apid, metadata.sequenceFlags, metadata.sequenceCount, packetLength);
+    std::vector<uint8_t> primaryHeader = encodePrimaryHeaderToSpacePacket(packetType, subsystem.apid, metadata.sequenceFlags, metadata.sequenceCount, packetLength);
 
     // merging all the parts together
     std::vector<uint8_t> packet;
