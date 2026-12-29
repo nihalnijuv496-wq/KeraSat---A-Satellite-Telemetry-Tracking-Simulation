@@ -19,34 +19,13 @@ using ParameterValues = std::unordered_map<std::string, double>;
 
 namespace
 {
-    int checkPrimaryHeader(const uint8_t *packet, size_t totalSize)
+
+    PacketMetadata decodeHeaderMetadata(const uint8_t *packet, const PrimaryHeader &primaryHeader)
     {
-        uint8_t versionId = (packet[0] >> 5) & 0x07;
-        if (versionId != 0)
-            return -1;
 
-        if ((packet[0] & 0x10) != 0)
-            return -1;
-
-        if ((packet[0] & 0x08) == 0)
-            return -1;
-
-        if (((packet[2] >> 6) & 0x03) != 0b11)
-            return -1;
-
-        uint16_t lengthField = static_cast<uint16_t>(packet[4] << 8) | packet[5];
-        if (static_cast<size_t>(lengthField) + 7 != totalSize)
-            return -1;
-
-        uint16_t apid = static_cast<uint16_t>(((packet[0] & 0x07)) << 8) | packet[1];
-        return apid;
-    }
-
-    PacketMetadata decodeHeaderMetadata(const uint8_t *packet)
-    {
         PacketMetadata metadata;
-        metadata.sequenceFlags = static_cast<uint8_t>(packet[2] >> 6);
-        metadata.sequenceCount = static_cast<uint16_t>(loadNBytes(packet + 2, 2) & 0x3FFF);
+        metadata.sequenceFlags = primaryHeader.sequenceFlags;
+        metadata.sequenceCount = primaryHeader.sequenceCount;
 
         const uint8_t *secondary = packet + 6;
         metadata.serviceType = secondary[0];
@@ -55,6 +34,41 @@ namespace
         metadata.timeSubseconds = static_cast<uint16_t>(loadNBytes(secondary + 6, 2));
 
         return metadata;
+    }
+
+    PrimaryHeader decodePrimaryHeader(const uint8_t *packet)
+    {
+        const uint64_t header = loadNBytes(packet, 6); // the 48 header bits, read as one number
+
+        PrimaryHeader decoded;
+        decoded.packetDataLength = static_cast<uint16_t>(header & 0xFFFF);      // bits 15..0
+        decoded.sequenceCount = static_cast<uint16_t>((header >> 16) & 0x3FFF); // bits 29..16
+        decoded.sequenceFlags = static_cast<uint8_t>((header >> 30) & 0x03);    // bits 31..30
+        decoded.apid = static_cast<uint16_t>((header >> 32) & 0x7FF);           // bits 42..32
+        decoded.hasSecondaryHeader = ((header >> 43) & 0x01) != 0;              // bit 43
+        decoded.packetType = static_cast<PacketType>((header >> 44) & 0x01);    // bit 44
+        decoded.version = static_cast<uint8_t>((header >> 45) & 0x07);          // bits 47..45
+        return decoded;
+    }
+
+    HeaderStatus validatePrimaryHeader(const PrimaryHeader &header, size_t totalSize)
+    {
+        if (header.version != 0)
+            return HeaderStatus::badVersion;
+
+        if (header.packetType != PacketType::telemetry)
+            return HeaderStatus::wrongPacketType;
+
+        if (!header.hasSecondaryHeader)
+            return HeaderStatus::missingSecondaryHeader;
+
+        if (header.sequenceFlags != 0b11)
+            return HeaderStatus::segmentedPacket;
+
+        if (static_cast<size_t>(header.packetDataLength) + 7 != totalSize)
+            return HeaderStatus::lengthMismatch;
+
+        return HeaderStatus::ok;
     }
 }
 
@@ -73,15 +87,22 @@ int decodeSpacePacketToData(
     if (storedCrc != calculateCRC(packetData, static_cast<int>(packetByteLength - crcSize)))
         return -2; // bad CRC
 
-    const int apid = checkPrimaryHeader(packetData, packetByteLength);
-    if (apid == -1)
-        return -3; // Bad Header
+    const PrimaryHeader header = decodePrimaryHeader(packetData);
 
-    const Subsystem *subsystem = getSubsystemByApid(static_cast<uint16_t>(apid));
+    const HeaderStatus status = validatePrimaryHeader(header, packetByteLength);
+
+    if (status == HeaderStatus::wrongPacketType)
+        return -7; // received a telecommand
+
+    if (status != HeaderStatus::ok)
+        return -3; // bad primary header
+
+    const Subsystem *subsystem = getSubsystemByApid(header.apid);
+
     if (!subsystem)
         return -4; // Unknown apid
 
-    const PacketMetadata decoded = decodeHeaderMetadata(packetData);
+    const PacketMetadata decoded = decodeHeaderMetadata(packetData, header);
 
     const ServiceDecoder decoder = findServiceDecoder(decoded.serviceType, decoded.serviceSubtype);
     if (!decoder)
