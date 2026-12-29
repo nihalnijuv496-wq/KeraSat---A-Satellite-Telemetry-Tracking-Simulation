@@ -53,7 +53,7 @@ const ParameterValues *getParametersByApid(uint16_t apid)
 {
     static const auto apidCache = [&]()
     {
-        auto filePath = SYSTEM_JSON_PATH;
+        const std::string filePath = SYSTEM_JSON_PATH;
         std::ifstream file(filePath);
         if (!file.is_open())
         {

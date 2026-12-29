@@ -19,7 +19,7 @@ using ParameterValues = std::unordered_map<std::string, double>;
 
 namespace
 {
-    int checkPrimaryHeader(const uint8_t *packet, size_t headerByte = 6, size_t totalSize)
+    int checkPrimaryHeader(const uint8_t *packet, size_t totalSize, size_t headerByte = 6)
     {
         uint8_t versionId = (packet[0] >> 5) & 0x07;
         if (versionId != 0)
@@ -51,6 +51,8 @@ namespace
         metadata.serviceSubtype = secondary[1];
         metadata.timeSeconds = static_cast<uint32_t>(loadNBytes(secondary + 2, 4));
         metadata.timeSubseconds = static_cast<uint16_t>(loadNBytes(secondary + 6, 2));
+
+        return metadata;
     }
 }
 
